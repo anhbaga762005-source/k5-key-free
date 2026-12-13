@@ -250,20 +250,22 @@
       }
 
       try {
-        // 1. Ưu tiên kiểm tra lịch sử theo đúng [ID] thiết bị trên Firebase (chống xóa Chrome / ẩn danh)
+                // 1. Khi mở từ nút LẤY KEY FREE trong game (có devId) -> lấy Firebase làm chuẩn tuyệt đối
         let recordedKey = "";
         if (devId) {
           const usedRec = await fetchJson("/k5_keys/_free_used/" + safePkg + "/" + devId + ".json");
           if (usedRec && usedRec.key) {
             recordedKey = usedRec.key;
             localStorage.setItem(STORAGE_KEY, recordedKey);
+          } else {
+            // K5 đã xóa _free_used để mở đợt Key Free mới -> tự xóa cache cũ trên trình duyệt
+            localStorage.removeItem(STORAGE_KEY);
           }
-        }
-
-        // 2. Kiểm tra thêm dấu vết lưu trên trình duyệt
-        if (!recordedKey) {
+        } else {
+          // Chỉ dùng cache trình duyệt khi mở thẳng web không đi từ trong game
           recordedKey = localStorage.getItem(STORAGE_KEY) || "";
         }
+
 
         // Nếu đã từng lấy Key Free trước đó -> chỉ trả lại nếu còn hạn, hết 24h là KHÓA luôn
         if (recordedKey) {
