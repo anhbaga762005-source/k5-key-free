@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>K5 // AUTO KEY PORTAL</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #082032 0%, #02060C 70%);
+      color: #E2E8F0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(6, 15, 28, 0.94);
+      border: 2px solid #00FF88;
+      border-radius: 16px;
+      padding: 22px 18px;
+      box-shadow: 0 0 28px rgba(0, 255, 136, 0.22);
+      text-align: center;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #00F0FF;
+      background: rgba(0, 240, 255, 0.12);
+      border: 1px solid rgba(0, 240, 255, 0.45);
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    h1 {
+      font-size: 20px;
+      color: #00FF88;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+      text-shadow: 0 0 10px rgba(0, 255, 136, 0.5);
+    }
+    .sub {
+      font-size: 12px;
+      color: #94A3B8;
+      margin-bottom: 18px;
+      line-height: 1.5;
+    }
+    .key-box {
+      background: #020912;
+      border: 1.5px solid #00E5FF;
+      border-radius: 10px;
+      padding: 16px 10px;
+      font-size: 20px;
+      font-weight: 800;
+      color: #00FF88;
+      letter-spacing: 1.5px;
+      word-break: break-all;
+      margin-bottom: 14px;
+      min-height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .btn {
+      width: 100%;
+      padding: 13px;
+      border-radius: 10px;
+      border: 1.5px solid #00FF88;
+      background: linear-gradient(90deg, #065F46, #047857);
+      color: #ECFDF5;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      letter-spacing: 0.5px;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn:active { transform: scale(0.98); }
+    .status {
+      margin-top: 12px;
+      font-size: 12px;
+      color: #38BDF8;
+      min-height: 18px;
+    }
+    .err { color: #FF4D6D !important; }
+    .ok { color: #00FF88 !important; }
+    .note {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px dashed #1E3A5F;
+      font-size: 11px;
+      color: #64748B;
+      text-align: left;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="badge">● NGUYỄN HÀ K5 • AUTO KEY SERVER</div>
+    <h1>K5 // KEY ACCESS</h1>
+    <div class="sub" id="subText">Đang khởi tạo mã Key riêng cho thiết bị của bạn...</div>
+
+    <div class="key-box" id="keyDisplay">ĐANG TẠO KEY...</div>
+    <button class="btn" id="btnCopy" disabled>📋 COPY KEY NGAY</button>
+    <div class="status" id="statusText">Kết nối máy chủ K5...</div>
+
+    <div class="note">
+      • Mỗi mã Key chỉ khóa cho <b>1 máy + 1 game</b> duy nhất.<br/>
+      • Thời hạn tự động tính kể từ lúc bấm <b>GIẢI MÃ &amp; KÍCH HOẠT</b> trong game.<br/>
+      • Bấm <b>COPY KEY</b> rồi quay lại game chọn nút <b>DÁN</b> để đăng nhập.
+    </div>
+  </div>
+
+  <script>
+    // ================== CẤU HÌNH CỦA K5 ==================
+    const FIREBASE_URL = "https://tran-van-lam-default-rtdb.asia-southeast1.firebasedatabase.app/";
+    const KEY_DAYS = 1;       // Thời hạn Key: 1 = 24h, 2 = 2 ngày, 7 = 7 ngày, 0 = Vĩnh viễn
+    const SECRET_PASS = "";   // Tùy chọn chống vào thẳng: VD đặt "k5vip" -> link vượt phải có ?k=k5vip (để trống = ai mở link cũng lấy được)
+    // =====================================================
+
+    const BASE_URL = FIREBASE_URL.replace(/\/+$/, "");
+    const STORAGE_KEY = "k5_issued_key_d" + KEY_DAYS;
+    const elKey = document.getElementById("keyDisplay");
+    const elBtn = document.getElementById("btnCopy");
+    const elStatus = document.getElementById("statusText");
+    const elSub = document.getElementById("subText");
+
+    let activeKey = "";
+
+    function setStatus(msg, cls) {
+      elStatus.textContent = msg;
+      elStatus.className = "status " + (cls || "");
+    }
+
+    function generateRandomKey(days) {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      const rnd = new Uint8Array(8);
+      if (window.crypto && window.crypto.getRandomValues) {
+        window.crypto.getRandomValues(rnd);
+      } else {
+        for (let i = 0; i < 8; i++) rnd[i] = Math.floor(Math.random() * 256);
+      }
+      let out = "K5-";
+      for (let i = 0; i < 8; i++) {
+        if (i === 4) out += "-";
+        out += chars[rnd[i] % chars.length];
+      }
+      return out + "-" + (days > 0 ? (days + "D") : "VIP");
+    }
+
+    async function checkSavedKeyValid(key) {
+      try {
+        const res = await fetch(BASE_URL + "/k5_keys/" + encodeURIComponent(key) + ".json", { cache: "no-store" });
+        if (!res.ok) return false;
+        const data = await res.json();
+        if (!data) return false;
+        if (data.s === "ban" || data.s === "revoked") return false;
+        if (data.exp && data.exp > 0 && Date.now() > data.exp) return false;
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function createFreshKey() {
+      const newKey = generateRandomKey(KEY_DAYS);
+      const payload = {
+        d: Math.max(0, KEY_DAYS),
+        s: "free",
+        hwid: "",
+        pkg: "",
+        exp: 0,
+        c: Date.now()
+      };
+      const res = await fetch(BASE_URL + "/k5_keys/" + encodeURIComponent(newKey) + ".json", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return newKey;
+    }
+
+    function showReadyKey(key, reused) {
+      activeKey = key;
+      elKey.textContent = key;
+      elBtn.disabled = false;
+      elSub.textContent = "Hạn sử dụng: " + (KEY_DAYS > 0 ? (KEY_DAYS + " ngày từ lúc nhập vào game") : "Vĩnh viễn");
+      setStatus(reused ? "✔ Đã khôi phục mã Key hôm nay của bạn!" : "✔ Đã cấp mã Key riêng thành công!", "ok");
+    }
+
+    async function init() {
+      if (BASE_URL.includes("TEN-PROJECT-CUA-K5")) {
+        elKey.textContent = "CHƯA CẤU HÌNH";
+        setStatus("✖ K5 chưa dán link Firebase vào biến FIREBASE_URL!", "err");
+        return;
+      }
+
+      // Kiểm tra mã bí mật chống vào thẳng (nếu K5 có bật SECRET_PASS)
+      const params = new URLSearchParams(window.location.search);
+      const saved = localStorage.getItem(STORAGE_KEY) || "";
+      if (SECRET_PASS && params.get("k") !== SECRET_PASS) {
+        if (saved && await checkSavedKeyValid(saved)) {
+          showReadyKey(saved, true);
+          return;
+        }
+        elKey.textContent = "TRUY CẬP BỊ CHẶN";
+        elSub.textContent = "Vui lòng bấm nút LẤY KEY VIP bên trong game và vượt link hợp lệ.";
+        setStatus("✖ Thiếu mã xác thực từ link rút gọn!", "err");
+        return;
+      }
+
+      // Xóa tham số ?k=... trên thanh địa chỉ để người dùng không chia sẻ link trực tiếp
+      if (window.location.search && window.history && window.history.replaceState) {
+        window.history.replaceState(null, "", window.location.pathname);
+      }
+
+      try {
+        if (saved && await checkSavedKeyValid(saved)) {
+          showReadyKey(saved, true);
+          return;
+        }
+        setStatus("Đang tạo mã Key mới trên Server K5...");
+        const freshKey = await createFreshKey();
+        localStorage.setItem(STORAGE_KEY, freshKey);
+        showReadyKey(freshKey, false);
+      } catch (err) {
+        elKey.textContent = "LỖI KẾT NỐI";
+        setStatus("✖ Không kết nối được Firebase (" + err.message + "). Hãy tải lại trang!", "err");
+      }
+    }
+
+    elBtn.addEventListener("click", function () {
+      if (!activeKey) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(activeKey).then(function () {
+          setStatus("✔ Đã copy: " + activeKey + " — Quay lại game bấm DÁN!", "ok");
+        }).catch(fallbackCopy);
+      } else {
+        fallbackCopy();
+      }
+    });
+
+    function fallbackCopy() {
+      const ta = document.createElement("textarea");
+      ta.value = activeKey;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        setStatus("✔ Đã copy: " + activeKey + " — Quay lại game bấm DÁN!", "ok");
+      } catch (e) {
+        setStatus("Hãy nhấn giữ mã Key ở trên để tự copy!", "err");
+      }
+      document.body.removeChild(ta);
+    }
+
+    init();
+  </script>
+</body>
+</html>
