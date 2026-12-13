@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>K5 // AUTO KEY PORTAL</title>
+  <title>K5 // FREE TRIAL 24H</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -26,6 +26,10 @@
       box-shadow: 0 0 28px rgba(0, 255, 136, 0.22);
       text-align: center;
     }
+    .card.locked {
+      border-color: #FF2E54;
+      box-shadow: 0 0 28px rgba(255, 46, 84, 0.26);
+    }
     .badge {
       display: inline-block;
       padding: 4px 12px;
@@ -44,10 +48,14 @@
       margin-bottom: 6px;
       text-shadow: 0 0 10px rgba(0, 255, 136, 0.5);
     }
+    .card.locked h1 {
+      color: #FF4D6D;
+      text-shadow: 0 0 10px rgba(255, 46, 84, 0.55);
+    }
     .sub {
       font-size: 12px;
       color: #94A3B8;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
       line-height: 1.5;
     }
     .key-box {
@@ -66,6 +74,12 @@
       align-items: center;
       justify-content: center;
     }
+    .card.locked .key-box {
+      border-color: #FF2E54;
+      color: #FF4D6D;
+      font-size: 15px;
+      letter-spacing: 0.5px;
+    }
     .btn {
       width: 100%;
       padding: 13px;
@@ -78,6 +92,11 @@
       cursor: pointer;
       letter-spacing: 0.5px;
     }
+    .btn.vip {
+      border-color: #FBBF24;
+      background: linear-gradient(90deg, #991B1B, #B45309);
+      color: #FEF3C7;
+    }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn:active { transform: scale(0.98); }
     .status {
@@ -85,6 +104,7 @@
       font-size: 12px;
       color: #38BDF8;
       min-height: 18px;
+      line-height: 1.4;
     }
     .err { color: #FF4D6D !important; }
     .ok { color: #00FF88 !important; }
@@ -100,37 +120,45 @@
   </style>
 </head>
 <body>
-  <div class="card">
-    <div class="badge">● NGUYỄN HÀ K5 • AUTO KEY SERVER</div>
-    <h1>K5 // KEY ACCESS</h1>
-    <div class="sub" id="subText">Đang khởi tạo mã Key riêng cho thiết bị của bạn...</div>
+  <div class="card" id="mainCard">
+    <div class="badge">● NGUYỄN HÀ K5 • FREE TRIAL 24H</div>
+    <h1 id="mainTitle">K5 // KEY FREE 24H</h1>
+    <div class="sub" id="subText">Đang kiểm tra lượt trải nghiệm của thiết bị...</div>
 
-    <div class="key-box" id="keyDisplay">ĐANG TẠO KEY...</div>
-    <button class="btn" id="btnCopy" disabled>📋 COPY KEY NGAY</button>
+    <div class="key-box" id="keyDisplay">ĐANG KIỂM TRA...</div>
+    <button class="btn" id="btnAction" disabled>COPY KEY NGAY</button>
     <div class="status" id="statusText">Kết nối máy chủ K5...</div>
 
     <div class="note">
-      • Mỗi mã Key chỉ khóa cho <b>1 máy + 1 game</b> duy nhất.<br/>
-      • Thời hạn tự động tính kể từ lúc bấm <b>GIẢI MÃ &amp; KÍCH HOẠT</b> trong game.<br/>
-      • Bấm <b>COPY KEY</b> rồi quay lại game chọn nút <b>DÁN</b> để đăng nhập.
+      • Mỗi thiết bị chỉ được nhận <b>DUY NHẤT 1 LẦN Key Free 24h</b> để trải nghiệm.<br/>
+      • Hết 24h hệ thống sẽ tự khóa, không cấp thêm Key Free mới.<br/>
+      • Muốn sử dụng tiếp vui lòng liên hệ <b>Nguyễn Hà K5</b> để nâng cấp <b>Key VIP</b>.
     </div>
   </div>
 
   <script>
     // ================== CẤU HÌNH CỦA K5 ==================
     const FIREBASE_URL = "https://tran-van-lam-default-rtdb.asia-southeast1.firebasedatabase.app/";
-    const KEY_DAYS = 1;       // Thời hạn Key: 1 = 24h, 2 = 2 ngày, 7 = 7 ngày, 0 = Vĩnh viễn
-    const SECRET_PASS = "";   // Tùy chọn chống vào thẳng: VD đặt "k5vip" -> link vượt phải có ?k=k5vip (để trống = ai mở link cũng lấy được)
+    const VIP_CONTACT_URL = "https://www.facebook.com/nguyenn.hha.2025/"; // Dán link FB / Zalo / Tele mua Key VIP của K5
+    const KEY_DAYS = 1; // 1 ngày (24h dùng thử duy nhất)
     // =====================================================
 
     const BASE_URL = FIREBASE_URL.replace(/\/+$/, "");
-    const STORAGE_KEY = "k5_issued_key_d" + KEY_DAYS;
+    const elCard = document.getElementById("mainCard");
+    const elTitle = document.getElementById("mainTitle");
     const elKey = document.getElementById("keyDisplay");
-    const elBtn = document.getElementById("btnCopy");
+    const elBtn = document.getElementById("btnAction");
     const elStatus = document.getElementById("statusText");
     const elSub = document.getElementById("subText");
 
+    const params = new URLSearchParams(window.location.search);
+    const devId = (params.get("id") || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+    const rawPkg = (params.get("pkg") || "default").trim().toLowerCase();
+    const safePkg = rawPkg.replace(/[^a-z0-9_-]/g, "_") || "default";
+    const STORAGE_KEY = "k5_trial_used_" + safePkg;
+
     let activeKey = "";
+    let isLockedOut = false;
 
     function setStatus(msg, cls) {
       elStatus.textContent = msg;
@@ -153,82 +181,119 @@
       return out + "-" + (days > 0 ? (days + "D") : "VIP");
     }
 
-    async function checkSavedKeyValid(key) {
-      try {
-        const res = await fetch(BASE_URL + "/k5_keys/" + encodeURIComponent(key) + ".json", { cache: "no-store" });
-        if (!res.ok) return false;
-        const data = await res.json();
-        if (!data) return false;
-        if (data.s === "ban" || data.s === "revoked") return false;
-        if (data.exp && data.exp > 0 && Date.now() > data.exp) return false;
-        return true;
-      } catch (e) {
-        return false;
-      }
+    async function fetchJson(path) {
+      const res = await fetch(BASE_URL + path, { cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return await res.json();
     }
 
-    async function createFreshKey() {
-      const newKey = generateRandomKey(KEY_DAYS);
-      const payload = {
-        d: Math.max(0, KEY_DAYS),
-        s: "free",
-        hwid: "",
-        pkg: "",
-        exp: 0,
-        c: Date.now()
-      };
-      const res = await fetch(BASE_URL + "/k5_keys/" + encodeURIComponent(newKey) + ".json", {
+    async function putJson(path, obj) {
+      const res = await fetch(BASE_URL + path, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(obj)
       });
       if (!res.ok) throw new Error("HTTP " + res.status);
-      return newKey;
+      return true;
     }
 
     function showReadyKey(key, reused) {
+      isLockedOut = false;
       activeKey = key;
+      elCard.classList.remove("locked");
+      elTitle.textContent = " MODEER BY K5 // KEY FREE 24H";
       elKey.textContent = key;
+      elBtn.textContent = "COPY KEY NGAY";
+      elBtn.className = "btn";
       elBtn.disabled = false;
-      elSub.textContent = "Hạn sử dụng: " + (KEY_DAYS > 0 ? (KEY_DAYS + " ngày từ lúc nhập vào game") : "Vĩnh viễn");
-      setStatus(reused ? "✔ Đã khôi phục mã Key hôm nay của bạn!" : "✔ Đã cấp mã Key riêng thành công!", "ok");
+      elSub.textContent = (devId ? ("Thiết bị [" + devId + "] • ") : "")
+        + "Key cố định dùng thử 24h (chỉ cấp 1 lần duy nhất)";
+      setStatus(reused
+        ? "✔ Key dùng thử 24h của bạn vẫn còn hiệu lực!"
+        : "✔ Đã cấp Key trải nghiệm 24h thành công!", "ok");
+    }
+
+    function showTrialEnded(oldKey) {
+      isLockedOut = true;
+      activeKey = "";
+      elCard.classList.add("locked");
+      elTitle.textContent = "⛔ HẾT LƯỢT FREE 24H";
+      elKey.textContent = "KHÔNG CẤP THÊM KEY MỚI";
+      elSub.textContent = (devId ? ("Thiết bị [" + devId + "] ") : "Thiết bị này ")
+        + "đã dùng hết 1 lượt trải nghiệm 24h" + (oldKey ? (" (" + oldKey + ")") : "") + ".";
+      elBtn.textContent = "💎 LIÊN HỆ K5 MUA KEY VIP";
+      elBtn.className = "btn vip";
+      elBtn.disabled = false;
+      setStatus("✖ Hết 24h hệ thống tự khóa — Vui lòng nâng cấp Key VIP!", "err");
+    }
+
+    async function checkExistingKeyAndRender(oldKey) {
+      const keyData = await fetchJson("/k5_keys/" + encodeURIComponent(oldKey) + ".json");
+      if (!keyData || keyData.s === "ban" || keyData.s === "revoked") {
+        showTrialEnded(oldKey);
+        return;
+      }
+      // Nếu đã kích hoạt và quá 24h -> KHÓA HẲN, không cấp key mới
+      if (keyData.exp && keyData.exp > 0 && Date.now() > keyData.exp) {
+        showTrialEnded(oldKey);
+        return;
+      }
+      // Nếu chưa hết 24h -> hiển thị lại ĐÚNG mã cũ (không tạo mã mới)
+      showReadyKey(oldKey, true);
     }
 
     async function init() {
       if (BASE_URL.includes("TEN-PROJECT-CUA-K5")) {
         elKey.textContent = "CHƯA CẤU HÌNH";
-        setStatus("✖ K5 chưa dán link Firebase vào biến FIREBASE_URL!", "err");
+        setStatus("✖ K5 chưa dán link Firebase vào FIREBASE_URL!", "err");
         return;
-      }
-
-      // Kiểm tra mã bí mật chống vào thẳng (nếu K5 có bật SECRET_PASS)
-      const params = new URLSearchParams(window.location.search);
-      const saved = localStorage.getItem(STORAGE_KEY) || "";
-      if (SECRET_PASS && params.get("k") !== SECRET_PASS) {
-        if (saved && await checkSavedKeyValid(saved)) {
-          showReadyKey(saved, true);
-          return;
-        }
-        elKey.textContent = "TRUY CẬP BỊ CHẶN";
-        elSub.textContent = "Vui lòng bấm nút LẤY KEY VIP bên trong game và vượt link hợp lệ.";
-        setStatus("✖ Thiếu mã xác thực từ link rút gọn!", "err");
-        return;
-      }
-
-      // Xóa tham số ?k=... trên thanh địa chỉ để người dùng không chia sẻ link trực tiếp
-      if (window.location.search && window.history && window.history.replaceState) {
-        window.history.replaceState(null, "", window.location.pathname);
       }
 
       try {
-        if (saved && await checkSavedKeyValid(saved)) {
-          showReadyKey(saved, true);
+        // 1. Ưu tiên kiểm tra lịch sử theo đúng [ID] thiết bị trên Firebase (chống xóa Chrome / ẩn danh)
+        let recordedKey = "";
+        if (devId) {
+          const usedRec = await fetchJson("/k5_keys/_free_used/" + safePkg + "/" + devId + ".json");
+          if (usedRec && usedRec.key) {
+            recordedKey = usedRec.key;
+            localStorage.setItem(STORAGE_KEY, recordedKey);
+          }
+        }
+
+        // 2. Kiểm tra thêm dấu vết lưu trên trình duyệt
+        if (!recordedKey) {
+          recordedKey = localStorage.getItem(STORAGE_KEY) || "";
+        }
+
+        // Nếu đã từng lấy Key Free trước đó -> chỉ trả lại nếu còn hạn, hết 24h là KHÓA luôn
+        if (recordedKey) {
+          await checkExistingKeyAndRender(recordedKey);
           return;
         }
-        setStatus("Đang tạo mã Key mới trên Server K5...");
-        const freshKey = await createFreshKey();
-        localStorage.setItem(STORAGE_KEY, freshKey);
-        showReadyKey(freshKey, false);
+
+        // 3. Chưa từng dùng thử -> Cấp duy nhất 1 Key Free 24h (gắn cờ free: true)
+        setStatus("Đang khởi tạo mã trải nghiệm 24h...");
+        const newKey = generateRandomKey(KEY_DAYS);
+        const now = Date.now();
+        await putJson("/k5_keys/" + encodeURIComponent(newKey) + ".json", {
+          d: KEY_DAYS,
+          s: "free",
+          free: true,
+          hwid: "",
+          pkg: "",
+          exp: 0,
+          c: now
+        });
+
+        // Ghi khóa cứng lịch sử đã nhận Free lên Firebase + trình duyệt
+        if (devId) {
+          await putJson("/k5_keys/_free_used/" + safePkg + "/" + devId + ".json", {
+            key: newKey,
+            c: now
+          });
+        }
+        localStorage.setItem(STORAGE_KEY, newKey);
+        showReadyKey(newKey, false);
       } catch (err) {
         elKey.textContent = "LỖI KẾT NỐI";
         setStatus("✖ Không kết nối được Firebase (" + err.message + "). Hãy tải lại trang!", "err");
@@ -236,6 +301,10 @@
     }
 
     elBtn.addEventListener("click", function () {
+      if (isLockedOut) {
+        if (VIP_CONTACT_URL) window.location.href = VIP_CONTACT_URL;
+        return;
+      }
       if (!activeKey) return;
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(activeKey).then(function () {
